@@ -82,8 +82,8 @@ opening a PR.
 
 - **Phase 0 (done):** scaffold, design system, i18n, routing, mock data layer,
   PWA, tests, CI/CD, agents. Role screens render seeded data.
-- **Phase 1:** Firebase/Firestore schema + rules + realtime; staff PIN auth.
-- **Phase 2:** Waiter order flow (take/send/add, statuses).
-- **Phase 3:** Kitchen KDS (advance, 86 items, bump).
-- **Phase 4:** Admin CRUD (menu, tables, staff).
+- **Phase 1 (done):** Firebase/Firestore schema + rules + realtime; staff PIN auth.
+- **Phase 2 (done):** Waiter order flow (take/send/add, statuses, bill/free table).
+- **Phase 3 (done):** Kitchen KDS (advance, 86 items, bump).
+- **Phase 4 (done):** Admin CRUD (menu, tables, staff).
 - **Phase 5:** PWA polish, offline resilience, full E2E.

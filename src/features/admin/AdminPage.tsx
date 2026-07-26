@@ -1,12 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAuth } from '@/auth/useAuth';
+import type { AuthedStaff } from '@/auth/directory';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Pill } from '@/components/ui/Pill';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useMenu, useTables } from '@/data/hooks';
+import type { MenuCategory, MenuItem, Table } from '@/data/types';
+import { formatEur } from '@/features/waiter/orderSelectors';
 import { TABLE_STATUS_TONE } from '@/features/shared/status';
 import { cn } from '@/lib/cn';
+
+import { CategorySheet } from './CategorySheet';
+import { MenuItemSheet } from './MenuItemSheet';
+import { StaffSheet } from './StaffSheet';
+import { TableSheet } from './TableSheet';
 
 type Tab = 'menu' | 'tables' | 'staff';
 
@@ -50,15 +60,41 @@ export function AdminPage() {
       <main className="p-4">
         {tab === 'menu' && <MenuTab />}
         {tab === 'tables' && <TablesTab />}
-        {tab === 'staff' && <ComingSoon />}
+        {tab === 'staff' && <StaffTab />}
       </main>
     </div>
+  );
+}
+
+/** Small right-aligned edit affordance for a list row. */
+function RowButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2"
+    >
+      {children}
+    </button>
   );
 }
 
 function MenuTab() {
   const { t } = useTranslation();
   const menu = useMenu();
+  const [catSheet, setCatSheet] = useState<{ category?: MenuCategory } | null>(
+    null,
+  );
+  const [itemSheet, setItemSheet] = useState<{
+    item?: MenuItem;
+    categoryId: string;
+  } | null>(null);
 
   const grouped = useMemo(
     () =>
@@ -70,15 +106,41 @@ function MenuTab() {
         })),
     [menu],
   );
+  const nextSortOrder =
+    Math.max(0, ...menu.categories.map((c) => c.sortOrder)) + 1;
 
   return (
     <div className="space-y-6">
+      <Button variant="secondary" fullWidth onClick={() => setCatSheet({})}>
+        + {t('admin.addCategory')}
+      </Button>
+
       {grouped.map(({ cat, items }) => (
         <section key={cat.id} className="space-y-2">
-          <h2 className="px-1 text-sm font-semibold text-muted">{cat.name}</h2>
+          <div className="flex items-center justify-between px-1">
+            <button
+              type="button"
+              onClick={() => setCatSheet({ category: cat })}
+              className="text-sm font-semibold text-muted hover:text-ink"
+            >
+              {cat.name}
+            </button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setItemSheet({ categoryId: cat.id })}
+            >
+              + {t('admin.addItem')}
+            </Button>
+          </div>
           <Card className="divide-y divide-border">
             {items.map((item) => (
-              <div key={item.id} className="flex items-center gap-3 px-4 py-3">
+              <RowButton
+                key={item.id}
+                onClick={() =>
+                  setItemSheet({ item, categoryId: item.categoryId })
+                }
+              >
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{item.name}</p>
                   {!item.available && (
@@ -88,13 +150,44 @@ function MenuTab() {
                   )}
                 </div>
                 <span className="font-semibold tabular-nums text-muted">
-                  {item.price.toFixed(2)} €
+                  {formatEur(item.price)}
                 </span>
-              </div>
+              </RowButton>
             ))}
+            {items.length === 0 && (
+              <p className="px-4 py-3 text-sm text-muted">
+                {t('common.empty')}
+              </p>
+            )}
           </Card>
         </section>
       ))}
+
+      {catSheet && (
+        <CategorySheet
+          key={catSheet.category?.id ?? 'new'}
+          open
+          onClose={() => setCatSheet(null)}
+          category={catSheet.category}
+          itemCount={
+            catSheet.category
+              ? menu.items.filter((i) => i.categoryId === catSheet.category?.id)
+                  .length
+              : 0
+          }
+          nextSortOrder={nextSortOrder}
+        />
+      )}
+      {itemSheet && (
+        <MenuItemSheet
+          key={itemSheet.item?.id ?? 'new'}
+          open
+          onClose={() => setItemSheet(null)}
+          item={itemSheet.item}
+          categories={menu.categories}
+          defaultCategoryId={itemSheet.categoryId}
+        />
+      )}
     </div>
   );
 }
@@ -102,28 +195,71 @@ function MenuTab() {
 function TablesTab() {
   const { t } = useTranslation();
   const tables = useTables();
+  const [sheet, setSheet] = useState<{ table?: Table } | null>(null);
+
   return (
-    <Card className="divide-y divide-border">
-      {tables.map((table) => (
-        <div key={table.id} className="flex items-center gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">{table.name}</p>
-            <p className="text-sm text-muted">
-              {table.zone} · {t('waiter.seats', { count: table.seats })}
-            </p>
-          </div>
-          <Pill tone={TABLE_STATUS_TONE[table.status]}>
-            {t(`table.${table.status}`)}
-          </Pill>
-        </div>
-      ))}
-    </Card>
+    <div className="space-y-4">
+      <Button variant="secondary" fullWidth onClick={() => setSheet({})}>
+        + {t('admin.addTable')}
+      </Button>
+      <Card className="divide-y divide-border">
+        {tables.map((table) => (
+          <RowButton key={table.id} onClick={() => setSheet({ table })}>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{table.name}</p>
+              <p className="text-sm text-muted">
+                {table.zone} · {t('waiter.seats', { count: table.seats })}
+              </p>
+            </div>
+            <Pill tone={TABLE_STATUS_TONE[table.status]}>
+              {t(`table.${table.status}`)}
+            </Pill>
+          </RowButton>
+        ))}
+      </Card>
+
+      {sheet && (
+        <TableSheet
+          key={sheet.table?.id ?? 'new'}
+          open
+          onClose={() => setSheet(null)}
+          table={sheet.table}
+        />
+      )}
+    </div>
   );
 }
 
-function ComingSoon() {
+function StaffTab() {
   const { t } = useTranslation();
+  const { staffList } = useAuth();
+  const [sheet, setSheet] = useState<{ staff?: AuthedStaff } | null>(null);
+
   return (
-    <div className="py-16 text-center text-muted">{t('common.comingSoon')}</div>
+    <div className="space-y-4">
+      <Button variant="secondary" fullWidth onClick={() => setSheet({})}>
+        + {t('admin.addStaff')}
+      </Button>
+      <Card className="divide-y divide-border">
+        {staffList.map((member) => (
+          <RowButton
+            key={member.id}
+            onClick={() => setSheet({ staff: member })}
+          >
+            <span className="flex-1 font-medium">{member.name}</span>
+            <Pill tone="neutral">{t(`roles.${member.role}`)}</Pill>
+          </RowButton>
+        ))}
+      </Card>
+
+      {sheet && (
+        <StaffSheet
+          key={sheet.staff?.id ?? 'new'}
+          open
+          onClose={() => setSheet(null)}
+          staff={sheet.staff}
+        />
+      )}
+    </div>
   );
 }

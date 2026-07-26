@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { AuthedStaff } from './directory';
+import type { AuthedStaff, StaffInput } from './directory';
 
 export interface AuthState {
   /** True once the session has been restored and staff loaded. */
@@ -13,6 +13,10 @@ export interface AuthState {
   login: (staffId: string, pin: string) => Promise<boolean>;
   logout: () => void;
   reloadStaff: () => Promise<void>;
+  /** Admin: create/update a staff member, then refresh the list. */
+  upsertStaff: (input: StaffInput) => Promise<void>;
+  /** Admin: delete a staff member, then refresh the list. */
+  removeStaff: (id: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

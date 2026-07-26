@@ -1,11 +1,36 @@
 import type { DataRepository, NewOrderItem, Unsubscribe } from '../repository';
-import type { Menu, Order, Table, TableStatus } from '../types';
+import type {
+  Menu,
+  MenuCategory,
+  MenuItem,
+  Order,
+  OrderItem,
+  Table,
+  TableStatus,
+} from '../types';
 import { deriveOrderStatus, NEXT_ITEM_STATUS } from '../orderStatus';
 import { seedMenu, seedOrders, seedTables } from './seed';
 
 let idCounter = 0;
 const nextId = (prefix: string): string =>
   `${prefix}${++idCounter}-${Date.now()}`;
+
+/** Replace an item with the same id, or append it if new. */
+function upsertById<T extends { id: string }>(list: T[], item: T): T[] {
+  return list.some((x) => x.id === item.id)
+    ? list.map((x) => (x.id === item.id ? item : x))
+    : [...list, item];
+}
+
+const toOrderItems = (items: NewOrderItem[]): OrderItem[] =>
+  items.map((it) => ({
+    id: nextId('oi'),
+    menuItemId: it.menuItemId,
+    name: it.name,
+    qty: it.qty,
+    ...(it.notes ? { notes: it.notes } : {}),
+    status: 'new' as const,
+  }));
 
 /**
  * In-memory implementation of {@link DataRepository}. State lives for the
@@ -48,19 +73,71 @@ export class MockRepository implements DataRepository {
       status: 'sent',
       createdAt: now,
       updatedAt: now,
-      items: items.map((it) => ({
-        id: nextId('oi'),
-        menuItemId: it.menuItemId,
-        name: it.name,
-        qty: it.qty,
-        ...(it.notes ? { notes: it.notes } : {}),
-        status: 'new' as const,
-      })),
+      items: toOrderItems(items),
     };
     this.orders = [...this.orders, order];
     this.setTableStatusInternal(tableId, 'ordered');
     this.emitOrders();
     return order;
+  }
+
+  async addItemsToOrder(
+    orderId: string,
+    newItems: NewOrderItem[],
+  ): Promise<void> {
+    let tableId: string | undefined;
+    this.orders = this.orders.map((order) => {
+      if (order.id !== orderId) return order;
+      tableId = order.tableId;
+      const items = [...order.items, ...toOrderItems(newItems)];
+      return {
+        ...order,
+        items,
+        status: deriveOrderStatus(items),
+        updatedAt: Date.now(),
+      };
+    });
+    if (tableId) this.setTableStatusInternal(tableId, 'ordered');
+    this.emitOrders();
+  }
+
+  async closeOrder(orderId: string): Promise<void> {
+    this.orders = this.orders.map((order) =>
+      order.id === orderId
+        ? { ...order, status: 'closed', updatedAt: Date.now() }
+        : order,
+    );
+    this.emitOrders();
+  }
+
+  async bumpOrder(orderId: string): Promise<void> {
+    this.orders = this.orders.map((order) =>
+      order.id === orderId
+        ? {
+            ...order,
+            items: order.items.map((i) => ({
+              ...i,
+              status: 'served' as const,
+            })),
+            status: 'closed',
+            updatedAt: Date.now(),
+          }
+        : order,
+    );
+    this.emitOrders();
+  }
+
+  async setMenuItemAvailability(
+    itemId: string,
+    available: boolean,
+  ): Promise<void> {
+    this.menu = {
+      ...this.menu,
+      items: this.menu.items.map((it) =>
+        it.id === itemId ? { ...it, available } : it,
+      ),
+    };
+    this.emitMenu();
   }
 
   async advanceOrderItem(orderId: string, itemId: string): Promise<void> {
@@ -84,6 +161,46 @@ export class MockRepository implements DataRepository {
 
   async setTableStatus(tableId: string, status: TableStatus): Promise<void> {
     this.setTableStatusInternal(tableId, status);
+  }
+
+  async upsertTable(table: Table): Promise<void> {
+    this.tables = upsertById(this.tables, table);
+    this.emitTables();
+  }
+
+  async deleteTable(tableId: string): Promise<void> {
+    this.tables = this.tables.filter((t) => t.id !== tableId);
+    this.emitTables();
+  }
+
+  async upsertCategory(category: MenuCategory): Promise<void> {
+    this.menu = {
+      ...this.menu,
+      categories: upsertById(this.menu.categories, category),
+    };
+    this.emitMenu();
+  }
+
+  async deleteCategory(categoryId: string): Promise<void> {
+    // Non-cascading: the admin UI prevents deleting a category with items.
+    this.menu = {
+      ...this.menu,
+      categories: this.menu.categories.filter((c) => c.id !== categoryId),
+    };
+    this.emitMenu();
+  }
+
+  async upsertMenuItem(item: MenuItem): Promise<void> {
+    this.menu = { ...this.menu, items: upsertById(this.menu.items, item) };
+    this.emitMenu();
+  }
+
+  async deleteMenuItem(itemId: string): Promise<void> {
+    this.menu = {
+      ...this.menu,
+      items: this.menu.items.filter((i) => i.id !== itemId),
+    };
+    this.emitMenu();
   }
 
   private setTableStatusInternal(tableId: string, status: TableStatus): void {
@@ -110,5 +227,9 @@ export class MockRepository implements DataRepository {
 
   private emitOrders(): void {
     for (const cb of this.orderListeners) cb(this.orders);
+  }
+
+  private emitMenu(): void {
+    for (const cb of this.menuListeners) cb(this.menu);
   }
 }

@@ -1,12 +1,14 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   type DocumentData,
   Firestore,
   onSnapshot,
   type QueryDocumentSnapshot,
   runTransaction,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 
@@ -78,14 +80,7 @@ export class FirestoreRepository implements DataRepository {
 
   async createOrder(tableId: string, newItems: NewOrderItem[]): Promise<Order> {
     const now = Date.now();
-    const items: OrderItem[] = newItems.map((it) => ({
-      id: crypto.randomUUID(),
-      menuItemId: it.menuItemId,
-      name: it.name,
-      qty: it.qty,
-      ...(it.notes ? { notes: it.notes } : {}),
-      status: 'new' as const,
-    }));
+    const items = toOrderItems(newItems);
     const payload = {
       tableId,
       status: 'sent' as const,
@@ -99,6 +94,84 @@ export class FirestoreRepository implements DataRepository {
     );
     await this.setTableStatus(tableId, 'ordered');
     return { id: ref.id, ...payload };
+  }
+
+  async addItemsToOrder(
+    orderId: string,
+    newItems: NewOrderItem[],
+  ): Promise<void> {
+    const orderRef = doc(this.firestore, COLLECTIONS.orders, orderId);
+    let tableId: string | null = null;
+    await runTransaction(this.firestore, async (tx) => {
+      const snap = await tx.get(orderRef);
+      if (!snap.exists()) return;
+      const order = orderFromDoc(snap as QueryDocumentSnapshot<DocumentData>);
+      tableId = order.tableId;
+      const items = [...order.items, ...toOrderItems(newItems)];
+      tx.update(orderRef, {
+        items,
+        status: deriveOrderStatus(items),
+        updatedAt: Date.now(),
+      });
+    });
+    if (tableId) await this.setTableStatus(tableId, 'ordered');
+  }
+
+  async closeOrder(orderId: string): Promise<void> {
+    await updateDoc(doc(this.firestore, COLLECTIONS.orders, orderId), {
+      status: 'closed',
+      updatedAt: Date.now(),
+    });
+  }
+
+  async bumpOrder(orderId: string): Promise<void> {
+    const orderRef = doc(this.firestore, COLLECTIONS.orders, orderId);
+    await runTransaction(this.firestore, async (tx) => {
+      const snap = await tx.get(orderRef);
+      if (!snap.exists()) return;
+      const order = orderFromDoc(snap as QueryDocumentSnapshot<DocumentData>);
+      const items = order.items.map((i) => ({
+        ...i,
+        status: 'served' as const,
+      }));
+      tx.update(orderRef, { items, status: 'closed', updatedAt: Date.now() });
+    });
+  }
+
+  async setMenuItemAvailability(
+    itemId: string,
+    available: boolean,
+  ): Promise<void> {
+    await updateDoc(doc(this.firestore, COLLECTIONS.items, itemId), {
+      available,
+    });
+  }
+
+  async upsertTable(table: Table): Promise<void> {
+    const { id, ...data } = table;
+    await setDoc(doc(this.firestore, COLLECTIONS.tables, id), data);
+  }
+
+  async deleteTable(tableId: string): Promise<void> {
+    await deleteDoc(doc(this.firestore, COLLECTIONS.tables, tableId));
+  }
+
+  async upsertCategory(category: MenuCategory): Promise<void> {
+    const { id, ...data } = category;
+    await setDoc(doc(this.firestore, COLLECTIONS.categories, id), data);
+  }
+
+  async deleteCategory(categoryId: string): Promise<void> {
+    await deleteDoc(doc(this.firestore, COLLECTIONS.categories, categoryId));
+  }
+
+  async upsertMenuItem(item: MenuItem): Promise<void> {
+    const { id, ...data } = item;
+    await setDoc(doc(this.firestore, COLLECTIONS.items, id), data);
+  }
+
+  async deleteMenuItem(itemId: string): Promise<void> {
+    await deleteDoc(doc(this.firestore, COLLECTIONS.items, itemId));
   }
 
   async advanceOrderItem(orderId: string, itemId: string): Promise<void> {
@@ -156,6 +229,18 @@ export class FirestoreRepository implements DataRepository {
       inner();
     };
   }
+}
+
+/** Turn draft lines into full order items with ids and initial status. */
+function toOrderItems(newItems: NewOrderItem[]): OrderItem[] {
+  return newItems.map((it) => ({
+    id: crypto.randomUUID(),
+    menuItemId: it.menuItemId,
+    name: it.name,
+    qty: it.qty,
+    ...(it.notes ? { notes: it.notes } : {}),
+    status: 'new' as const,
+  }));
 }
 
 // --- Document mappers ---

@@ -9,7 +9,7 @@ import {
 
 import { AuthContext, type AuthState } from './authContext';
 import { createStaffDirectory } from './createStaffDirectory';
-import type { AuthedStaff, StaffDirectory } from './directory';
+import type { AuthedStaff, StaffDirectory, StaffInput } from './directory';
 
 const SESSION_KEY = 'comestibles.session';
 
@@ -74,9 +74,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const upsertStaff = useCallback(
+    async (input: StaffInput) => {
+      await directory.upsertStaff(input);
+      await reloadStaff();
+    },
+    [directory, reloadStaff],
+  );
+
+  const removeStaff = useCallback(
+    async (id: string) => {
+      await directory.deleteStaff(id);
+      await reloadStaff();
+    },
+    [directory, reloadStaff],
+  );
+
   const value = useMemo<AuthState>(
-    () => ({ ready, staff, staffList, login, logout, reloadStaff }),
-    [ready, staff, staffList, login, logout, reloadStaff],
+    () => ({
+      ready,
+      staff,
+      staffList,
+      login,
+      logout,
+      reloadStaff,
+      upsertStaff,
+      removeStaff,
+    }),
+    [
+      ready,
+      staff,
+      staffList,
+      login,
+      logout,
+      reloadStaff,
+      upsertStaff,
+      removeStaff,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

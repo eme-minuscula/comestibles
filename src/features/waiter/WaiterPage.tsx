@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
 import { Card } from '@/components/ui/Card';
 import { Pill } from '@/components/ui/Pill';
@@ -28,20 +29,19 @@ export function WaiterPage() {
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {zoneTables.map((table) => (
-                <Card
-                  key={table.id}
-                  className="flex flex-col gap-2 p-3 transition active:scale-[0.98]"
-                >
-                  <div className="flex items-start justify-between">
-                    <span className="font-semibold">{table.name}</span>
-                    <span className="text-xs text-muted">
-                      {t('waiter.seats', { count: table.seats })}
-                    </span>
-                  </div>
-                  <Pill tone={TABLE_STATUS_TONE[table.status]}>
-                    {t(`table.${table.status}`)}
-                  </Pill>
-                </Card>
+                <Link key={table.id} to={`/waiter/${table.id}`}>
+                  <Card className="flex h-full flex-col gap-2 p-3 transition hover:border-primary/40 active:scale-[0.98]">
+                    <div className="flex items-start justify-between">
+                      <span className="font-semibold">{table.name}</span>
+                      <span className="text-xs text-muted">
+                        {t('waiter.seats', { count: table.seats })}
+                      </span>
+                    </div>
+                    <Pill tone={TABLE_STATUS_TONE[table.status]}>
+                      {t(`table.${table.status}`)}
+                    </Pill>
+                  </Card>
+                </Link>
               ))}
             </div>
           </section>

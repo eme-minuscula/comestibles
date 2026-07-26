@@ -1,14 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-/** Log in via the PIN pad as the given staff member. */
-async function loginAs(page: Page, name: string, pin: string) {
-  await page.goto('/');
-  await page.getByText(name, { exact: true }).click();
-  await expect(page.getByText(`Hola, ${name}`)).toBeVisible();
-  for (const digit of pin) {
-    await page.getByRole('button', { name: digit }).click();
-  }
-}
+import { loginAs } from './helpers';
 
 test('kitchen staff logs in and sees the order queue', async ({ page }) => {
   await loginAs(page, 'Marta', '3333');

@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { KitchenPage } from '@/features/kitchen/KitchenPage';
+import { OrderScreen } from '@/features/waiter/OrderScreen';
 import { WaiterPage } from '@/features/waiter/WaiterPage';
 
 import { NotFoundPage } from './NotFoundPage';
@@ -32,6 +33,14 @@ export const router = createBrowserRouter(
           element: (
             <RequireAuth allow={['waiter']}>
               <WaiterPage />
+            </RequireAuth>
+          ),
+        },
+        {
+          path: '/waiter/:tableId',
+          element: (
+            <RequireAuth allow={['waiter']}>
+              <OrderScreen />
             </RequireAuth>
           ),
         },
