@@ -1,0 +1,62 @@
+{
+  "app": {
+    "name": "Comestibles",
+    "tagline": "Comandes entre sala i cuina"
+  },
+  "roles": {
+    "choose": "Qui ets?",
+    "subtitle": "Tria el teu lloc per començar",
+    "waiter": "Cambrer/a",
+    "kitchen": "Cuina",
+    "admin": "Administració",
+    "waiterDesc": "Pren comandes a les taules",
+    "kitchenDesc": "Gestiona les comandes entrants",
+    "adminDesc": "Carta, taules i personal"
+  },
+  "common": {
+    "back": "Enrere",
+    "save": "Desa",
+    "cancel": "Cancel·la",
+    "add": "Afegeix",
+    "send": "Envia",
+    "loading": "Carregant…",
+    "comingSoon": "Disponible aviat",
+    "empty": "Res per ara"
+  },
+  "waiter": {
+    "title": "Sala",
+    "tablesInZone": "{{count}} taules",
+    "seats": "{{count}} places"
+  },
+  "kitchen": {
+    "title": "Cuina",
+    "queue": "Comandes",
+    "noOrders": "Cap comanda pendent",
+    "advance": "Següent estat",
+    "minutesShort": "min"
+  },
+  "admin": {
+    "title": "Administració",
+    "menu": "Carta",
+    "tables": "Taules",
+    "staff": "Personal",
+    "unavailable": "No disponible"
+  },
+  "table": {
+    "free": "Lliure",
+    "occupied": "Ocupada",
+    "ordered": "Comanda enviada",
+    "ready": "A punt",
+    "bill": "Compte"
+  },
+  "orderStatus": {
+    "new": "Nova",
+    "preparing": "En preparació",
+    "ready": "A punt",
+    "served": "Servida"
+  },
+  "notFound": {
+    "title": "Pàgina no trobada",
+    "home": "Torna a l'inici"
+  }
+}

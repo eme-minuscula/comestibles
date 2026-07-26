@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Comestibles design tokens — olive green + beige, Notion-like calm.
+ * Colours are stored as space-separated RGB channels so Tailwind can apply
+ * opacity via `rgb(var(--token) / <alpha-value>)`.
+ */
+:root {
+  --c-bg: 254 250 224; /* #FEFAE0 cream */
+  --c-surface: 255 253 245; /* #FFFDF5 card */
+  --c-surface-2: 233 237 201; /* #E9EDC9 soft sage */
+  --c-border: 224 220 198; /* #E0DCC6 */
+  --c-ink: 43 43 34; /* #2B2B22 text */
+  --c-muted: 116 116 100; /* #747464 secondary text */
+  --c-primary: 96 108 56; /* #606C38 olive */
+  --c-primary-fg: 254 250 224; /* cream on olive */
+  --c-primary-soft: 220 226 195; /* #DCE2C3 olive tint */
+  --c-accent: 221 161 94; /* #DDA15E tan */
+  --c-warn: 214 141 51; /* #D68D33 amber */
+  --c-danger: 158 59 46; /* #9E3B2E muted red */
+  --c-success: 79 122 52; /* #4F7A34 green */
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    /* Respect device safe areas on notched phones/tablets. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  /* Comfortable, glanceable defaults for touch. */
+  button {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-bg;
+  }
+}

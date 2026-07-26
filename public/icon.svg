@@ -1,0 +1,7 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comestibles">
+  <rect width="512" height="512" fill="#606C38"/>
+  <circle cx="256" cy="256" r="150" fill="#FEFAE0"/>
+  <ellipse cx="248" cy="272" rx="52" ry="66" fill="#4A5A2B"/>
+  <path d="M248 208c8-30 34-46 60-46-4 28-26 48-52 50z" fill="#7A8B4A"/>
+  <circle cx="234" cy="252" r="12" fill="#FEFAE0" opacity="0.85"/>
+</svg>
