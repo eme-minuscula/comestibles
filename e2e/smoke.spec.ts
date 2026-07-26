@@ -18,6 +18,9 @@ test('home shows roles and can navigate to the kitchen', async ({ page }) => {
 test('waiter screen lists tables by zone', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Cambrer/a', { exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Sala' })).toBeVisible();
+  // Level 1 = the screen title (a zone is also named "Sala" as an <h2>).
+  await expect(
+    page.getByRole('heading', { name: 'Sala', level: 1 }),
+  ).toBeVisible();
   await expect(page.getByText('Taula 1')).toBeVisible();
 });
