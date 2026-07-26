@@ -1,12 +1,21 @@
-import type { DataRepository } from './repository';
+import { isFirebaseConfigured } from '@/firebase/config';
+
+import { FirestoreRepository } from './firestore/FirestoreRepository';
 import { MockRepository } from './mock/MockRepository';
+import type { DataRepository } from './repository';
 
 /**
- * Central place that decides which backend the app runs against. Phase 0 always
- * returns the in-memory mock. In Phase 1 this will branch on an env flag and
- * return a Firestore-backed repository when Firebase config is present — no
- * other code needs to change.
+ * Chooses the backend for the app:
+ * - the in-memory {@link MockRepository} when `VITE_USE_MOCK=true` (tests/E2E)
+ *   or when no Firebase config is present;
+ * - otherwise the realtime {@link FirestoreRepository}.
+ *
+ * Screens never see this decision — they depend only on {@link DataRepository}.
  */
 export function createRepository(): DataRepository {
+  const forceMock = import.meta.env.VITE_USE_MOCK === 'true';
+  if (!forceMock && isFirebaseConfigured) {
+    return new FirestoreRepository();
+  }
   return new MockRepository();
 }

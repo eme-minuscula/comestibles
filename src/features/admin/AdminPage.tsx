@@ -22,7 +22,7 @@ export function AdminPage() {
 
   return (
     <div className="min-h-[100dvh]">
-      <ScreenHeader title={t('admin.title')} backTo="/" />
+      <ScreenHeader title={t('admin.title')} />
       <div className="px-4 pt-3">
         <div
           role="tablist"

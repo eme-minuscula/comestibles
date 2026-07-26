@@ -1,11 +1,13 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import { AdminPage } from '@/features/admin/AdminPage';
-import { HomePage } from '@/features/home/HomePage';
+import { LoginPage } from '@/features/auth/LoginPage';
 import { KitchenPage } from '@/features/kitchen/KitchenPage';
 import { WaiterPage } from '@/features/waiter/WaiterPage';
 
 import { NotFoundPage } from './NotFoundPage';
+import { RequireAuth } from './RequireAuth';
+import { RoleHome } from './RoleHome';
 import { RootLayout } from './RootLayout';
 
 // import.meta.env.BASE_URL is '/comestibles/' in production and '/' in dev.
@@ -16,10 +18,39 @@ export const router = createBrowserRouter(
     {
       element: <RootLayout />,
       children: [
-        { path: '/', element: <HomePage /> },
-        { path: '/waiter', element: <WaiterPage /> },
-        { path: '/kitchen', element: <KitchenPage /> },
-        { path: '/admin', element: <AdminPage /> },
+        { path: '/login', element: <LoginPage /> },
+        {
+          path: '/',
+          element: (
+            <RequireAuth>
+              <RoleHome />
+            </RequireAuth>
+          ),
+        },
+        {
+          path: '/waiter',
+          element: (
+            <RequireAuth allow={['waiter']}>
+              <WaiterPage />
+            </RequireAuth>
+          ),
+        },
+        {
+          path: '/kitchen',
+          element: (
+            <RequireAuth allow={['kitchen']}>
+              <KitchenPage />
+            </RequireAuth>
+          ),
+        },
+        {
+          path: '/admin',
+          element: (
+            <RequireAuth allow={['admin']}>
+              <AdminPage />
+            </RequireAuth>
+          ),
+        },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

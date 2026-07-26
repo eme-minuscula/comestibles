@@ -25,5 +25,7 @@ export default defineConfig({
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // E2E runs against the deterministic in-memory backend, never live Firestore.
+    env: { VITE_USE_MOCK: 'true' },
   },
 });

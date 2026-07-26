@@ -21,7 +21,18 @@
     "send": "Envia",
     "loading": "Carregant…",
     "comingSoon": "Disponible aviat",
-    "empty": "Res per ara"
+    "empty": "Res per ara",
+    "retry": "Torna-ho a provar"
+  },
+  "auth": {
+    "title": "Inicia sessió",
+    "chooseStaff": "Selecciona el teu nom",
+    "enterPinFor": "Hola, {{name}}",
+    "enterPin": "Introdueix el teu PIN",
+    "wrongPin": "PIN incorrecte",
+    "logout": "Surt",
+    "noStaff": "No s'ha trobat cap membre del personal",
+    "loadError": "No s'ha pogut connectar. Comprova la connexió."
   },
   "waiter": {
     "title": "Sala",

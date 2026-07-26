@@ -32,7 +32,7 @@ export function KitchenPage() {
 
   return (
     <div className="min-h-[100dvh]">
-      <ScreenHeader title={t('kitchen.title')} backTo="/" />
+      <ScreenHeader title={t('kitchen.title')} />
       <main className="p-4">
         {active.length === 0 ? (
           <p className="py-16 text-center text-muted">

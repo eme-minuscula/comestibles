@@ -16,7 +16,7 @@ export function WaiterPage() {
 
   return (
     <div className="min-h-[100dvh]">
-      <ScreenHeader title={t('waiter.title')} backTo="/" />
+      <ScreenHeader title={t('waiter.title')} />
       <main className="space-y-6 p-4">
         {zones.map(([zone, zoneTables]) => (
           <section key={zone} className="space-y-2">

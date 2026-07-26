@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 
 import { useTranslation } from 'react-i18next';
 
+import { AccountButton } from './AccountButton';
+
 interface ScreenHeaderProps {
   title: string;
   /** When set, shows a back chevron linking to this route. */
   backTo?: string;
+  /** Extra content shown before the account control. */
   right?: ReactNode;
 }
 
@@ -39,6 +42,7 @@ export function ScreenHeader({ title, backTo, right }: ScreenHeaderProps) {
         )}
         <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
         {right}
+        <AccountButton />
       </div>
     </header>
   );

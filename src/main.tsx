@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 
 import { router } from './app/router';
+import { AuthProvider } from './auth/AuthProvider';
 import { DataProvider } from './data/DataProvider';
 
 const rootEl = document.getElementById('root');
@@ -16,8 +17,10 @@ if (!rootEl) {
 
 createRoot(rootEl).render(
   <StrictMode>
-    <DataProvider>
-      <RouterProvider router={router} />
-    </DataProvider>
+    <AuthProvider>
+      <DataProvider>
+        <RouterProvider router={router} />
+      </DataProvider>
+    </AuthProvider>
   </StrictMode>,
 );

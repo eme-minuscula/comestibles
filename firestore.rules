@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// Security model for Comestibles.
+//
+// This is a $0, no-server-compute app (no Cloud Functions), used on shared
+// devices inside one restaurant. So access is gated on "is this a signed-in
+// device?" via Firebase Anonymous Auth — every device signs in anonymously and
+// unauthenticated requests are denied. The staff PIN is a lightweight in-app
+// identity selector layered on top; it is NOT a cryptographic authorization
+// boundary (that would require paid Cloud Functions + custom claims).
+//
+// Hardening we recommend on top of these rules: enable Firebase App Check
+// (free) so only the real app — not arbitrary scripts using the public API
+// key — can talk to Firestore.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Reference data + live orders: any signed-in device may read/write.
+    match /tables/{id}          { allow read, write: if signedIn(); }
+    match /menuCategories/{id}   { allow read, write: if signedIn(); }
+    match /menuItems/{id}        { allow read, write: if signedIn(); }
+    match /orders/{id}           { allow read, write: if signedIn(); }
+
+    // Staff records must be readable to validate a PIN at login. PINs are stored
+    // only as salted hashes, never in clear text.
+    match /staff/{id}            { allow read, write: if signedIn(); }
+
+    // Everything else is denied (this is also the default for unmatched paths).
+    match /{document=**}         { allow read, write: if false; }
+  }
+}

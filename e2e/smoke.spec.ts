@@ -1,26 +1,39 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('home shows roles and can navigate to the kitchen', async ({ page }) => {
+/** Log in via the PIN pad as the given staff member. */
+async function loginAs(page: Page, name: string, pin: string) {
   await page.goto('/');
+  await page.getByText(name, { exact: true }).click();
+  await expect(page.getByText(`Hola, ${name}`)).toBeVisible();
+  for (const digit of pin) {
+    await page.getByRole('button', { name: digit }).click();
+  }
+}
+
+test('kitchen staff logs in and sees the order queue', async ({ page }) => {
+  await loginAs(page, 'Marta', '3333');
 
   await expect(
-    page.getByRole('heading', { name: 'Comestibles' }),
+    page.getByRole('heading', { name: 'Cuina', level: 1 }),
   ).toBeVisible();
-
-  // Enter the kitchen screen.
-  await page.getByText('Cuina', { exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Cuina' })).toBeVisible();
-
-  // At least one seeded order card is shown.
+  // At least one seeded order card is shown (elapsed timer).
   await expect(page.getByText('min', { exact: false }).first()).toBeVisible();
 });
 
-test('waiter screen lists tables by zone', async ({ page }) => {
-  await page.goto('/');
-  await page.getByText('Cambrer/a', { exact: true }).click();
-  // Level 1 = the screen title (a zone is also named "Sala" as an <h2>).
+test('waiter logs in and sees tables by zone', async ({ page }) => {
+  await loginAs(page, 'Laia', '1111');
+
   await expect(
     page.getByRole('heading', { name: 'Sala', level: 1 }),
   ).toBeVisible();
   await expect(page.getByText('Taula 1')).toBeVisible();
+});
+
+test('wrong role is redirected to its own home', async ({ page }) => {
+  // Marta is kitchen; visiting /waiter should bounce her to /kitchen.
+  await loginAs(page, 'Marta', '3333');
+  await page.goto('/waiter');
+  await expect(
+    page.getByRole('heading', { name: 'Cuina', level: 1 }),
+  ).toBeVisible();
 });

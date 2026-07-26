@@ -1,20 +1,7 @@
 import type { DataRepository, NewOrderItem, Unsubscribe } from '../repository';
-import type {
-  Menu,
-  Order,
-  OrderItem,
-  OrderItemStatus,
-  Table,
-  TableStatus,
-} from '../types';
+import type { Menu, Order, Table, TableStatus } from '../types';
+import { deriveOrderStatus, NEXT_ITEM_STATUS } from '../orderStatus';
 import { seedMenu, seedOrders, seedTables } from './seed';
-
-const NEXT_ITEM_STATUS: Record<OrderItemStatus, OrderItemStatus> = {
-  new: 'preparing',
-  preparing: 'ready',
-  ready: 'served',
-  served: 'served',
-};
 
 let idCounter = 0;
 const nextId = (prefix: string): string =>
@@ -124,12 +111,4 @@ export class MockRepository implements DataRepository {
   private emitOrders(): void {
     for (const cb of this.orderListeners) cb(this.orders);
   }
-}
-
-function deriveOrderStatus(items: OrderItem[]): Order['status'] {
-  if (items.every((i) => i.status === 'served')) return 'closed';
-  if (items.every((i) => i.status === 'ready' || i.status === 'served')) {
-    return 'ready';
-  }
-  return 'sent';
 }

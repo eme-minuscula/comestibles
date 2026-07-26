@@ -15,6 +15,19 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    // Split large, rarely-changing vendors into their own long-cached chunks so
+    // the app-code chunk stays small and updates independently (good for a PWA).
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          react: ['react', 'react-dom', 'react-router-dom'],
+        },
+      },
+    },
+    chunkSizeWarningLimit: 700,
+  },
   plugins: [
     react(),
     VitePWA({
@@ -50,6 +63,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     css: true,
+    // Unit/component tests always use the deterministic in-memory backends.
+    env: { VITE_USE_MOCK: 'true' },
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     coverage: {
       provider: 'v8',
