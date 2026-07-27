@@ -20,7 +20,9 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm',
+  // Min 44px tall to meet the project's touch-target standard; `sm` stays
+  // visually compact via tighter padding and smaller text.
+  sm: 'h-11 px-3 text-sm',
   md: 'h-11 px-4 text-[15px]',
   lg: 'h-14 px-5 text-base',
 };

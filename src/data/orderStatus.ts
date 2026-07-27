@@ -10,7 +10,8 @@ export const NEXT_ITEM_STATUS: Record<OrderItemStatus, OrderItemStatus> = {
 
 /** Derive an order's overall status from its line items. */
 export function deriveOrderStatus(items: OrderItem[]): OrderStatus {
-  if (items.length > 0 && items.every((i) => i.status === 'served')) {
+  if (items.length === 0) return 'sent';
+  if (items.every((i) => i.status === 'served')) {
     return 'closed';
   }
   if (items.every((i) => i.status === 'ready' || i.status === 'served')) {
