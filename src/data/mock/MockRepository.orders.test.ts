@@ -40,7 +40,7 @@ describe('MockRepository order edits', () => {
     );
   });
 
-  it('bumps an order: every line served and the order closed', async () => {
+  it('bumps an order: every line served and the order marked served', async () => {
     const repo = new MockRepository();
     const created = await repo.createOrder('t1', [
       { menuItemId: 'm1', name: 'Pa', qty: 1 },
@@ -48,7 +48,7 @@ describe('MockRepository order edits', () => {
     ]);
     await repo.bumpOrder(created.id);
     const order = latestOrders(repo).find((o) => o.id === created.id);
-    expect(order?.status).toBe('closed');
+    expect(order?.status).toBe('served');
     expect(order?.items.every((i) => i.status === 'served')).toBe(true);
   });
 

@@ -119,7 +119,7 @@ export class MockRepository implements DataRepository {
               ...i,
               status: 'served' as const,
             })),
-            status: 'closed',
+            status: 'served',
             updatedAt: Date.now(),
           }
         : order,

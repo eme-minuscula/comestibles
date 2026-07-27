@@ -49,17 +49,17 @@ describe('deriveOrderStatus', () => {
     expect(deriveOrderStatus([item({ status: 'ready' })])).toBe('ready');
   });
 
-  it('is "closed" once every line is served', () => {
+  it('is "served" once every line is served (stays on the table for billing)', () => {
     expect(
       deriveOrderStatus([
         item({ status: 'served' }),
         item({ status: 'served' }),
       ]),
-    ).toBe('closed');
+    ).toBe('served');
   });
 
-  it('a single served line closes the order', () => {
-    expect(deriveOrderStatus([item({ status: 'served' })])).toBe('closed');
+  it('a single served line marks the order served', () => {
+    expect(deriveOrderStatus([item({ status: 'served' })])).toBe('served');
   });
 
   // An order with no lines must never read as ready-to-serve. Not reachable

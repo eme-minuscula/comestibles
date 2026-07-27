@@ -48,7 +48,7 @@ describe('KitchenPage', () => {
     await closeSeeded(repo);
   });
 
-  it('advances an order through new -> sent -> ready -> closed as every line is bumped', async () => {
+  it('advances an order through sent -> ready -> served, leaving the board when all lines are served', async () => {
     const user = userEvent.setup();
     await repo.createOrder('t1', [
       { menuItemId: 'm1', name: 'Pa amb tomàquet', qty: 1 },
@@ -94,7 +94,7 @@ describe('KitchenPage', () => {
     expect(screen.queryByText('Taula 1')).not.toBeInTheDocument();
   });
 
-  it('"Fet" (bump) force-closes an order regardless of line progress', async () => {
+  it('"Fet" (bump) clears an order off the board regardless of line progress', async () => {
     const user = userEvent.setup();
     await repo.createOrder('t2', [
       { menuItemId: 'm1', name: 'Pa amb tomàquet', qty: 1 },

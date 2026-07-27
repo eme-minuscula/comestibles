@@ -28,7 +28,7 @@ export function KitchenPage() {
   const active = useMemo(
     () =>
       orders
-        .filter((o) => o.status !== 'closed')
+        .filter((o) => o.status === 'sent' || o.status === 'ready')
         .sort((a, b) => a.createdAt - b.createdAt),
     [orders],
   );

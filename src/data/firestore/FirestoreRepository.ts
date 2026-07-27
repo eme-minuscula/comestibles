@@ -134,7 +134,7 @@ export class FirestoreRepository implements DataRepository {
         ...i,
         status: 'served' as const,
       }));
-      tx.update(orderRef, { items, status: 'closed', updatedAt: Date.now() });
+      tx.update(orderRef, { items, status: 'served', updatedAt: Date.now() });
     });
   }
 

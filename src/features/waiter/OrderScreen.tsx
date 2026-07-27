@@ -9,8 +9,16 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useMenu, useOrders, useRepository, useTables } from '@/data/hooks';
 import { ORDER_ITEM_TONE } from '@/features/shared/status';
 
+import { BillSheet } from './BillSheet';
 import { MenuPicker } from './MenuPicker';
-import { formatEur, openOrderForTable } from './orderSelectors';
+import {
+  addTargetOrder,
+  billSummary,
+  formatEur,
+  pendingLines,
+  priceIndex,
+  sessionOrders,
+} from './orderSelectors';
 import { useDraftOrder } from './useDraftOrder';
 
 export function OrderScreen() {
@@ -25,11 +33,22 @@ export function OrderScreen() {
   const draft = useDraftOrder();
 
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [confirmFree, setConfirmFree] = useState(false);
+  const [billOpen, setBillOpen] = useState(false);
   const [sending, setSending] = useState(false);
 
   const table = tables.find((tbl) => tbl.id === tableId);
-  const openOrder = openOrderForTable(orders, tableId);
+
+  const session = useMemo(
+    () => sessionOrders(orders, tableId),
+    [orders, tableId],
+  );
+  const pending = useMemo(() => pendingLines(session), [session]);
+  const priceOf = useMemo(() => {
+    const idx = priceIndex(menu);
+    return (menuItemId: string) => idx.get(menuItemId) ?? 0;
+  }, [menu]);
+  const bill = useMemo(() => billSummary(session, priceOf), [session, priceOf]);
+  const addTarget = useMemo(() => addTargetOrder(session), [session]);
 
   const counts = useMemo(
     () => new Map(draft.lines.map((l) => [l.menuItemId, l.qty])),
@@ -50,8 +69,8 @@ export function OrderScreen() {
     setSending(true);
     try {
       const items = draft.toNewItems();
-      if (openOrder) {
-        await repo.addItemsToOrder(openOrder.id, items);
+      if (addTarget) {
+        await repo.addItemsToOrder(addTarget.id, items);
       } else {
         await repo.createOrder(table.id, items);
       }
@@ -61,8 +80,13 @@ export function OrderScreen() {
     }
   };
 
+  const openBill = () => {
+    void repo.setTableStatus(table.id, 'bill');
+    setBillOpen(true);
+  };
+
   const freeTable = async () => {
-    if (openOrder) await repo.closeOrder(openOrder.id);
+    await Promise.all(session.map((o) => repo.closeOrder(o.id)));
     await repo.setTableStatus(table.id, 'free');
     navigate('/waiter');
   };
@@ -72,14 +96,14 @@ export function OrderScreen() {
       <ScreenHeader title={table.name} backTo="/waiter" />
 
       <main className="space-y-6 p-4">
-        {/* Current order */}
+        {/* Pending (not yet served) */}
         <section className="space-y-2">
           <h2 className="px-1 text-sm font-semibold text-muted">
             {t('waiter.order.current')}
           </h2>
-          {openOrder && openOrder.items.length > 0 ? (
+          {pending.length > 0 ? (
             <Card className="divide-y divide-border">
-              {openOrder.items.map((item) => (
+              {pending.map(({ orderId, item }) => (
                 <div
                   key={item.id}
                   className="flex items-center gap-3 px-4 py-3"
@@ -98,7 +122,7 @@ export function OrderScreen() {
                       size="sm"
                       variant="secondary"
                       onClick={() =>
-                        void repo.advanceOrderItem(openOrder.id, item.id)
+                        void repo.advanceOrderItem(orderId, item.id)
                       }
                     >
                       {t('waiter.order.markServed')}
@@ -117,6 +141,31 @@ export function OrderScreen() {
             </p>
           )}
         </section>
+
+        {/* Already served (accumulates for the bill) */}
+        {bill.lines.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="px-1 text-sm font-semibold text-muted">
+              {t('waiter.order.servedTitle')}
+            </h2>
+            <Card className="divide-y divide-border">
+              {bill.lines.map((line) => (
+                <div
+                  key={line.name}
+                  className="flex items-center gap-3 px-4 py-3"
+                >
+                  <span className="w-7 shrink-0 text-center font-semibold text-success">
+                    {line.qty}×
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{line.name}</span>
+                  <span className="tabular-nums text-muted">
+                    {formatEur(line.lineTotal)}
+                  </span>
+                </div>
+              ))}
+            </Card>
+          </section>
+        )}
 
         {/* Draft (to be sent) */}
         {draft.lines.length > 0 && (
@@ -179,42 +228,20 @@ export function OrderScreen() {
           + {t('waiter.order.addItems')}
         </Button>
 
-        {/* Table actions */}
-        <div className="flex flex-wrap gap-2 pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void repo.setTableStatus(table.id, 'bill')}
-          >
-            {t('waiter.order.requestBill')}
-          </Button>
-          {confirmFree ? (
-            <Button variant="danger" size="sm" onClick={() => void freeTable()}>
-              {t('waiter.order.confirmFree')}
-            </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setConfirmFree(true)}
-            >
-              {t('waiter.order.freeTable')}
-            </Button>
-          )}
-        </div>
+        <Button variant="ghost" fullWidth onClick={openBill}>
+          {t('waiter.order.requestBill')}
+        </Button>
       </main>
 
       {/* Sticky send bar */}
       {draft.count > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg/95 p-4 backdrop-blur">
           <div className="mx-auto flex max-w-3xl items-center gap-3">
-            <div className="flex-1">
-              <p className="text-sm text-muted">
-                {draft.count} · {formatEur(draft.total)}
-              </p>
-            </div>
+            <p className="flex-1 text-sm text-muted">
+              {draft.count} · {formatEur(draft.total)}
+            </p>
             <Button onClick={() => void send()} disabled={sending}>
-              {openOrder
+              {addTarget
                 ? t('waiter.order.addToOrder')
                 : t('waiter.order.sendToKitchen')}
             </Button>
@@ -228,6 +255,15 @@ export function OrderScreen() {
         menu={menu}
         counts={counts}
         onAdd={draft.add}
+        onRemove={draft.dec}
+      />
+
+      <BillSheet
+        open={billOpen}
+        onClose={() => setBillOpen(false)}
+        lines={bill.lines}
+        total={bill.total}
+        onFreeTable={() => void freeTable()}
       />
     </div>
   );

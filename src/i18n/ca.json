@@ -57,13 +57,17 @@
       "draft": "Per enviar",
       "notesPlaceholder": "Notes (p. ex. sense ceba)",
       "addNote": "Afegeix una nota",
-      "requestBill": "Demana el compte",
+      "requestBill": "Genera el compte",
       "freeTable": "Allibera la taula",
       "markServed": "Servit",
       "unavailable": "No disponible",
       "total": "Total",
       "confirmFree": "Vols alliberar la taula i tancar la comanda?",
-      "sent": "Comanda enviada a cuina"
+      "sent": "Comanda enviada a cuina",
+      "servedTitle": "Ja servit",
+      "billTitle": "Compte de la taula",
+      "billHint": "Copia aquest detall a l'app de facturació.",
+      "billEmpty": "Encara no s'ha servit res en aquesta taula."
     }
   },
   "kitchen": {

@@ -14,13 +14,15 @@ export function MenuPicker({
   menu,
   counts,
   onAdd,
+  onRemove,
 }: {
   open: boolean;
   onClose: () => void;
   menu: Menu;
-  /** menuItemId -> quantity currently in the draft, for the badge. */
+  /** menuItemId -> quantity currently in the draft, for the stepper. */
   counts: Map<string, number>;
   onAdd: (item: MenuItem) => void;
+  onRemove: (menuItemId: string) => void;
 }) {
   const { t } = useTranslation();
 
@@ -35,6 +37,9 @@ export function MenuPicker({
         .filter((g) => g.items.length > 0),
     [menu],
   );
+
+  const stepClass =
+    'flex h-11 w-11 items-center justify-center rounded-lg border border-border text-lg hover:bg-surface-2 disabled:opacity-40';
 
   return (
     <Sheet
@@ -57,32 +62,57 @@ export function MenuPicker({
               {items.map((item) => {
                 const inDraft = counts.get(item.id) ?? 0;
                 return (
-                  <button
+                  <div
                     key={item.id}
-                    type="button"
-                    disabled={!item.available}
-                    onClick={() => onAdd(item)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition enabled:hover:border-primary/40 enabled:active:scale-[0.99] disabled:opacity-50"
+                    className="flex items-center gap-2 rounded-xl border border-border bg-surface p-3"
                   >
-                    <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      disabled={!item.available}
+                      onClick={() => onAdd(item)}
+                      className="min-w-0 flex-1 text-left disabled:opacity-50"
+                    >
                       <p className="truncate font-medium">{item.name}</p>
                       <p className="text-sm text-muted">
                         {formatEur(item.price)}
                       </p>
-                    </div>
+                    </button>
+
                     {!item.available ? (
                       <Pill tone="danger">{t('waiter.order.unavailable')}</Pill>
                     ) : inDraft > 0 ? (
-                      <Pill tone="primary">{inDraft}</Pill>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label={t('common.decrease')}
+                          onClick={() => onRemove(item.id)}
+                          className={stepClass}
+                        >
+                          −
+                        </button>
+                        <span className="w-6 text-center font-semibold tabular-nums text-primary">
+                          {inDraft}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={t('common.increase')}
+                          onClick={() => onAdd(item)}
+                          className={stepClass}
+                        >
+                          +
+                        </button>
+                      </div>
                     ) : (
-                      <span
-                        aria-hidden="true"
-                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-lg font-semibold text-primary"
+                      <button
+                        type="button"
+                        aria-label={t('common.increase')}
+                        onClick={() => onAdd(item)}
+                        className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-soft text-lg font-semibold text-primary"
                       >
                         +
-                      </span>
+                      </button>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>

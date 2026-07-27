@@ -56,7 +56,9 @@ export interface OrderItem {
   status: OrderItemStatus;
 }
 
-export type OrderStatus = 'sent' | 'ready' | 'closed';
+// Lifecycle: sent → ready → served (all lines served; leaves the kitchen board
+// but stays on the table for billing) → closed (table freed / billed).
+export type OrderStatus = 'sent' | 'ready' | 'served' | 'closed';
 
 export interface Order {
   id: string;
