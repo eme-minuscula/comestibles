@@ -3,10 +3,8 @@ import {
   collection,
   deleteDoc,
   doc,
-  type DocumentData,
   Firestore,
   onSnapshot,
-  type QueryDocumentSnapshot,
   runTransaction,
   setDoc,
   updateDoc,
@@ -21,10 +19,17 @@ import type {
   MenuCategory,
   MenuItem,
   Order,
-  OrderItem,
   Table,
   TableStatus,
 } from '../types';
+import {
+  categoryFromDoc,
+  type DocData,
+  itemFromDoc,
+  orderFromDoc,
+  tableFromDoc,
+  toOrderItems,
+} from './mappers';
 
 const COLLECTIONS = {
   tables: 'tables',
@@ -105,7 +110,7 @@ export class FirestoreRepository implements DataRepository {
     await runTransaction(this.firestore, async (tx) => {
       const snap = await tx.get(orderRef);
       if (!snap.exists()) return;
-      const order = orderFromDoc(snap as QueryDocumentSnapshot<DocumentData>);
+      const order = orderFromDoc(snap.id, (snap.data() ?? {}) as DocData);
       tableId = order.tableId;
       const items = [...order.items, ...toOrderItems(newItems)];
       tx.update(orderRef, {
@@ -129,7 +134,7 @@ export class FirestoreRepository implements DataRepository {
     await runTransaction(this.firestore, async (tx) => {
       const snap = await tx.get(orderRef);
       if (!snap.exists()) return;
-      const order = orderFromDoc(snap as QueryDocumentSnapshot<DocumentData>);
+      const order = orderFromDoc(snap.id, (snap.data() ?? {}) as DocData);
       const items = order.items.map((i) => ({
         ...i,
         status: 'served' as const,
@@ -179,7 +184,7 @@ export class FirestoreRepository implements DataRepository {
     await runTransaction(this.firestore, async (tx) => {
       const snap = await tx.get(orderRef);
       if (!snap.exists()) return;
-      const order = orderFromDoc(snap as QueryDocumentSnapshot<DocumentData>);
+      const order = orderFromDoc(snap.id, (snap.data() ?? {}) as DocData);
       const items = order.items.map((item) =>
         item.id === itemId
           ? { ...item, status: NEXT_ITEM_STATUS[item.status] }
@@ -201,7 +206,7 @@ export class FirestoreRepository implements DataRepository {
     await runTransaction(this.firestore, async (tx) => {
       const snap = await tx.get(orderRef);
       if (!snap.exists()) return;
-      const order = orderFromDoc(snap as QueryDocumentSnapshot<DocumentData>);
+      const order = orderFromDoc(snap.id, (snap.data() ?? {}) as DocData);
       const items = order.items.map((item) =>
         item.id === itemId ? { ...item, status: 'served' as const } : item,
       );
@@ -226,7 +231,7 @@ export class FirestoreRepository implements DataRepository {
    */
   private collectionSub<T>(
     name: string,
-    map: (d: QueryDocumentSnapshot<DocumentData>) => T,
+    map: (id: string, data: DocData) => T,
     cb: (rows: T[]) => void,
   ): Unsubscribe {
     let inner: Unsubscribe = () => {};
@@ -236,7 +241,7 @@ export class FirestoreRepository implements DataRepository {
         if (cancelled) return;
         inner = onSnapshot(
           collection(this.firestore, name),
-          (snap) => cb(snap.docs.map(map)),
+          (snap) => cb(snap.docs.map((d) => map(d.id, d.data() as DocData))),
           (error) => console.error(`[firestore:${name}]`, error),
         );
       })
@@ -246,67 +251,4 @@ export class FirestoreRepository implements DataRepository {
       inner();
     };
   }
-}
-
-/** Turn draft lines into full order items with ids and initial status. */
-function toOrderItems(newItems: NewOrderItem[]): OrderItem[] {
-  return newItems.map((it) => ({
-    id: crypto.randomUUID(),
-    menuItemId: it.menuItemId,
-    name: it.name,
-    qty: it.qty,
-    ...(it.notes ? { notes: it.notes } : {}),
-    status: 'new' as const,
-  }));
-}
-
-// --- Document mappers ---
-
-function tableFromDoc(d: QueryDocumentSnapshot<DocumentData>): Table {
-  const data = d.data();
-  return {
-    id: d.id,
-    name: String(data.name ?? ''),
-    seats: Number(data.seats ?? 0),
-    zone: String(data.zone ?? ''),
-    status: (data.status ?? 'free') as TableStatus,
-  };
-}
-
-function categoryFromDoc(d: QueryDocumentSnapshot<DocumentData>): MenuCategory {
-  const data = d.data();
-  return {
-    id: d.id,
-    name: String(data.name ?? ''),
-    sortOrder: Number(data.sortOrder ?? 0),
-    // Default to kitchen-prepared when the flag is absent (legacy docs).
-    preparedInKitchen: data.preparedInKitchen !== false,
-  };
-}
-
-function itemFromDoc(d: QueryDocumentSnapshot<DocumentData>): MenuItem {
-  const data = d.data();
-  return {
-    id: d.id,
-    categoryId: String(data.categoryId ?? ''),
-    name: String(data.name ?? ''),
-    ...(data.description ? { description: String(data.description) } : {}),
-    price: Number(data.price ?? 0),
-    available: Boolean(data.available ?? true),
-  };
-}
-
-function orderFromDoc(d: QueryDocumentSnapshot<DocumentData>): Order {
-  const data = d.data();
-  const items: OrderItem[] = Array.isArray(data.items)
-    ? (data.items as OrderItem[])
-    : [];
-  return {
-    id: d.id,
-    tableId: String(data.tableId ?? ''),
-    status: (data.status ?? 'sent') as Order['status'],
-    createdAt: Number(data.createdAt ?? 0),
-    updatedAt: Number(data.updatedAt ?? 0),
-    items,
-  };
 }

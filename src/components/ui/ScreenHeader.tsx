@@ -23,7 +23,7 @@ export function ScreenHeader({ title, backTo, right }: ScreenHeaderProps) {
           <Link
             to={backTo}
             aria-label={t('common.back')}
-            className="-ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-surface-2"
+            className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-surface-2"
           >
             <svg
               width="20"

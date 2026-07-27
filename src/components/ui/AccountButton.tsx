@@ -20,7 +20,7 @@ export function AccountButton() {
     <button
       type="button"
       onClick={onLogout}
-      className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-surface-2"
+      className="flex min-h-11 items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-surface-2"
       aria-label={t('auth.logout')}
     >
       <span className="max-w-24 truncate">{staff.name}</span>
