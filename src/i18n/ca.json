@@ -22,7 +22,16 @@
     "loading": "Carregant…",
     "comingSoon": "Disponible aviat",
     "empty": "Res per ara",
-    "retry": "Torna-ho a provar"
+    "retry": "Torna-ho a provar",
+    "offline": "Sense connexió — reconnectant…",
+    "install": "Instal·la l'app",
+    "decrease": "Treu una unitat",
+    "increase": "Afegeix una unitat"
+  },
+  "error": {
+    "title": "Alguna cosa ha anat malament",
+    "body": "Torna-ho a provar. Si el problema continua, recarrega l'app.",
+    "reload": "Recarrega"
   },
   "auth": {
     "title": "Inicia sessió",

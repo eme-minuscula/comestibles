@@ -56,7 +56,7 @@ export interface OrderItem {
   status: OrderItemStatus;
 }
 
-export type OrderStatus = 'open' | 'sent' | 'ready' | 'closed';
+export type OrderStatus = 'sent' | 'ready' | 'closed';
 
 export interface Order {
   id: string;

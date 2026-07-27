@@ -1,11 +1,33 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 
 import { firebaseConfig } from './config';
 
 export const firebaseApp = initializeApp(firebaseConfig);
-export const db = getFirestore(firebaseApp);
+
+// Enable the IndexedDB cache in real browsers so the app keeps working on flaky
+// restaurant Wi-Fi (reads served from cache, writes queued and synced on
+// reconnect). Falls back to the plain client where IndexedDB is absent (SSR,
+// jsdom tests), and if persistence init fails (e.g. private mode).
+export const db = (() => {
+  if (typeof indexedDB === 'undefined') return getFirestore(firebaseApp);
+  try {
+    return initializeFirestore(firebaseApp, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    return getFirestore(firebaseApp);
+  }
+})();
+
 export const auth = getAuth(firebaseApp);
 
 let authPromise: Promise<void> | null = null;

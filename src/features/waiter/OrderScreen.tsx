@@ -137,7 +137,7 @@ export function OrderScreen() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        aria-label="−"
+                        aria-label={t('common.decrease')}
                         onClick={() => draft.dec(line.menuItemId)}
                         className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-lg hover:bg-surface-2"
                       >
@@ -148,7 +148,7 @@ export function OrderScreen() {
                       </span>
                       <button
                         type="button"
-                        aria-label="+"
+                        aria-label={t('common.increase')}
                         onClick={() => draft.inc(line.menuItemId)}
                         className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-lg hover:bg-surface-2"
                       >
