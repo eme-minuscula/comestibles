@@ -10,8 +10,8 @@ test('kitchen can 86 a menu item from the stock sheet', async ({ page }) => {
   const reactivate = page.getByRole('button', { name: 'Torna a activar' });
   const before = await reactivate.count();
 
-  // Mark the first available item as 86.
-  await page.getByRole('button', { name: 'Marca 86' }).first().click();
+  // Mark the first available item as out of stock.
+  await page.getByRole('button', { name: 'Esgotat' }).first().click();
 
   await expect(reactivate).toHaveCount(before + 1);
 });

@@ -33,6 +33,8 @@ export interface DataRepository {
   addItemsToOrder(orderId: string, items: NewOrderItem[]): Promise<void>;
   /** Advance a line: new → preparing → ready → served. */
   advanceOrderItem(orderId: string, itemId: string): Promise<void>;
+  /** Mark a line served directly (waiter serving a ready dish or a drink). */
+  serveOrderItem(orderId: string, itemId: string): Promise<void>;
   /** Mark an order closed (e.g. when the table is freed). */
   closeOrder(orderId: string): Promise<void>;
   /** Kitchen "bump": mark every line served and close the order. */

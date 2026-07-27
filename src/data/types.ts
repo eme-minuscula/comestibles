@@ -34,6 +34,12 @@ export interface MenuCategory {
   id: string;
   name: string;
   sortOrder: number;
+  /**
+   * Whether dishes in this category are prepared by the kitchen. Drinks
+   * (`false`) are registered in the order but served directly by the waiter and
+   * never appear on the kitchen board.
+   */
+  preparedInKitchen: boolean;
 }
 
 export interface MenuItem {

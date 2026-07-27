@@ -29,6 +29,9 @@ export function CategorySheet({
   const [sortOrder, setSortOrder] = useState(
     String(category?.sortOrder ?? nextSortOrder),
   );
+  const [preparedInKitchen, setPreparedInKitchen] = useState(
+    category?.preparedInKitchen ?? true,
+  );
 
   const save = async () => {
     if (!name.trim()) return;
@@ -36,6 +39,7 @@ export function CategorySheet({
       id: category?.id ?? crypto.randomUUID(),
       name: name.trim(),
       sortOrder: Number(sortOrder) || nextSortOrder,
+      preparedInKitchen,
     });
     onClose();
   };
@@ -84,6 +88,16 @@ export function CategorySheet({
             onChange={(e) => setSortOrder(e.target.value)}
           />
         </Field>
+        <label className="flex items-center gap-3 py-1">
+          <input
+            type="checkbox"
+            checked={preparedInKitchen}
+            onChange={(e) => setPreparedInKitchen(e.target.checked)}
+            className="h-5 w-5 rounded border-border accent-primary"
+          />
+          <span className="text-[15px]">{t('admin.preparedInKitchen')}</span>
+        </label>
+        <p className="text-xs text-muted">{t('admin.preparedInKitchenHint')}</p>
       </div>
     </Sheet>
   );

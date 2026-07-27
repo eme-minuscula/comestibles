@@ -65,7 +65,12 @@ describe('MockRepository admin CRUD', () => {
   it('deletes a category without touching other items', async () => {
     const repo = new MockRepository();
     const before = snapshotMenu(repo).items.length;
-    await repo.upsertCategory({ id: 'cX', name: 'Buida', sortOrder: 9 });
+    await repo.upsertCategory({
+      id: 'cX',
+      name: 'Buida',
+      sortOrder: 9,
+      preparedInKitchen: true,
+    });
     await repo.deleteCategory('cX');
     const menu = snapshotMenu(repo);
     expect(menu.categories.some((c) => c.id === 'cX')).toBe(false);

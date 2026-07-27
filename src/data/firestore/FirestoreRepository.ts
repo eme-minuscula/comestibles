@@ -196,6 +196,23 @@ export class FirestoreRepository implements DataRepository {
     });
   }
 
+  async serveOrderItem(orderId: string, itemId: string): Promise<void> {
+    const orderRef = doc(this.firestore, COLLECTIONS.orders, orderId);
+    await runTransaction(this.firestore, async (tx) => {
+      const snap = await tx.get(orderRef);
+      if (!snap.exists()) return;
+      const order = orderFromDoc(snap as QueryDocumentSnapshot<DocumentData>);
+      const items = order.items.map((item) =>
+        item.id === itemId ? { ...item, status: 'served' as const } : item,
+      );
+      tx.update(orderRef, {
+        items,
+        status: deriveOrderStatus(items),
+        updatedAt: Date.now(),
+      });
+    });
+  }
+
   async setTableStatus(tableId: string, status: TableStatus): Promise<void> {
     await updateDoc(doc(this.firestore, COLLECTIONS.tables, tableId), {
       status,
@@ -262,6 +279,8 @@ function categoryFromDoc(d: QueryDocumentSnapshot<DocumentData>): MenuCategory {
     id: d.id,
     name: String(data.name ?? ''),
     sortOrder: Number(data.sortOrder ?? 0),
+    // Default to kitchen-prepared when the flag is absent (legacy docs).
+    preparedInKitchen: data.preparedInKitchen !== false,
   };
 }
 

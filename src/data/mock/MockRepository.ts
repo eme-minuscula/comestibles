@@ -159,6 +159,22 @@ export class MockRepository implements DataRepository {
     this.emitOrders();
   }
 
+  async serveOrderItem(orderId: string, itemId: string): Promise<void> {
+    this.orders = this.orders.map((order) => {
+      if (order.id !== orderId) return order;
+      const items = order.items.map((item) =>
+        item.id === itemId ? { ...item, status: 'served' as const } : item,
+      );
+      return {
+        ...order,
+        items,
+        status: deriveOrderStatus(items),
+        updatedAt: Date.now(),
+      };
+    });
+    this.emitOrders();
+  }
+
   async setTableStatus(tableId: string, status: TableStatus): Promise<void> {
     this.setTableStatusInternal(tableId, status);
   }

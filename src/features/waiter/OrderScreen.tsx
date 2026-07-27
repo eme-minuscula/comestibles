@@ -50,6 +50,23 @@ export function OrderScreen() {
   const bill = useMemo(() => billSummary(session, priceOf), [session, priceOf]);
   const addTarget = useMemo(() => addTargetOrder(session), [session]);
 
+  // A dish is serveable by the waiter once the kitchen marks it ready, or
+  // immediately if it's a drink (not prepared by the kitchen).
+  const canServe = useMemo(() => {
+    const catPrepared = new Map(
+      menu.categories.map((c) => [c.id, c.preparedInKitchen]),
+    );
+    const itemCategory = new Map(menu.items.map((i) => [i.id, i.categoryId]));
+    return (menuItemId: string, status: string) => {
+      if (status === 'ready') return true;
+      const categoryId = itemCategory.get(menuItemId);
+      const prepared = categoryId
+        ? (catPrepared.get(categoryId) ?? true)
+        : true;
+      return !prepared;
+    };
+  }, [menu]);
+
   const counts = useMemo(
     () => new Map(draft.lines.map((l) => [l.menuItemId, l.qty])),
     [draft.lines],
@@ -117,13 +134,11 @@ export function OrderScreen() {
                       <p className="truncate text-sm text-warn">{item.notes}</p>
                     )}
                   </div>
-                  {item.status === 'ready' ? (
+                  {canServe(item.menuItemId, item.status) ? (
                     <Button
                       size="sm"
                       variant="secondary"
-                      onClick={() =>
-                        void repo.advanceOrderItem(orderId, item.id)
-                      }
+                      onClick={() => void repo.serveOrderItem(orderId, item.id)}
                     >
                       {t('waiter.order.markServed')}
                     </Button>

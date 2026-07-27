@@ -26,10 +26,10 @@ export const seedTables: Table[] = [
 
 export const seedMenu: Menu = {
   categories: [
-    { id: 'c1', name: 'Per compartir', sortOrder: 1 },
-    { id: 'c2', name: 'Principals', sortOrder: 2 },
-    { id: 'c3', name: 'Postres', sortOrder: 3 },
-    { id: 'c4', name: 'Begudes', sortOrder: 4 },
+    { id: 'c1', name: 'Per compartir', sortOrder: 1, preparedInKitchen: true },
+    { id: 'c2', name: 'Principals', sortOrder: 2, preparedInKitchen: true },
+    { id: 'c3', name: 'Postres', sortOrder: 3, preparedInKitchen: true },
+    { id: 'c4', name: 'Begudes', sortOrder: 4, preparedInKitchen: false },
   ],
   items: [
     {

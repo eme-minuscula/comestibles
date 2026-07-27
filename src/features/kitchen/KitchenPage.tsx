@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Pill } from '@/components/ui/Pill';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { useOrders, useRepository, useTables } from '@/data/hooks';
-import type { Order } from '@/data/types';
+import { useMenu, useOrders, useRepository, useTables } from '@/data/hooks';
+import type { OrderItem } from '@/data/types';
 import { ORDER_ITEM_TONE, minutesSince } from '@/features/shared/status';
 import { useNow } from '@/lib/useNow';
 
@@ -17,6 +17,7 @@ export function KitchenPage() {
   const repo = useRepository();
   const orders = useOrders();
   const tables = useTables();
+  const menu = useMenu();
   const now = useNow(15_000);
   const [stockOpen, setStockOpen] = useState(false);
 
@@ -25,12 +26,35 @@ export function KitchenPage() {
     return (id: string) => map.get(id) ?? id;
   }, [tables]);
 
+  // Only kitchen-prepared items belong on the board; drinks are served by the
+  // waiter directly. Absent flag → treat as kitchen-prepared (legacy safety).
+  const isKitchenItem = useMemo(() => {
+    const catPrepared = new Map(
+      menu.categories.map((c) => [c.id, c.preparedInKitchen]),
+    );
+    const itemCategory = new Map(menu.items.map((i) => [i.id, i.categoryId]));
+    return (menuItemId: string) => {
+      const categoryId = itemCategory.get(menuItemId);
+      return categoryId ? (catPrepared.get(categoryId) ?? true) : true;
+    };
+  }, [menu]);
+
   const active = useMemo(
     () =>
       orders
-        .filter((o) => o.status === 'sent' || o.status === 'ready')
-        .sort((a, b) => a.createdAt - b.createdAt),
-    [orders],
+        .filter(
+          (o) =>
+            o.status !== 'closed' &&
+            o.items.some(
+              (i) => isKitchenItem(i.menuItemId) && i.status !== 'served',
+            ),
+        )
+        .map((o) => ({
+          order: o,
+          items: o.items.filter((i) => isKitchenItem(i.menuItemId)),
+        }))
+        .sort((a, b) => a.order.createdAt - b.order.createdAt),
+    [orders, isKitchenItem],
   );
 
   return (
@@ -50,10 +74,10 @@ export function KitchenPage() {
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {active.map((order) => (
+            {active.map(({ order, items }) => (
               <OrderCard
                 key={order.id}
-                order={order}
+                items={items}
                 elapsed={minutesSince(order.createdAt, now)}
                 tableLabel={tableName(order.tableId)}
                 onAdvance={(itemId) =>
@@ -72,7 +96,8 @@ export function KitchenPage() {
 }
 
 interface OrderCardProps {
-  order: Order;
+  /** Only the kitchen-prepared items of the order. */
+  items: OrderItem[];
   elapsed: number;
   tableLabel: string;
   onAdvance: (itemId: string) => void;
@@ -80,7 +105,7 @@ interface OrderCardProps {
 }
 
 function OrderCard({
-  order,
+  items,
   elapsed,
   tableLabel,
   onAdvance,
@@ -89,7 +114,7 @@ function OrderCard({
   const { t } = useTranslation();
   const elapsedTone =
     elapsed >= 20 ? 'danger' : elapsed >= 10 ? 'warn' : 'neutral';
-  const allReady = order.items.every(
+  const allReady = items.every(
     (i) => i.status === 'ready' || i.status === 'served',
   );
 
@@ -109,7 +134,7 @@ function OrderCard({
         </Button>
       </div>
       <ul className="divide-y divide-border">
-        {order.items.map((item) => (
+        {items.map((item) => (
           <li key={item.id} className="flex items-center gap-3 px-4 py-3">
             <span className="w-7 shrink-0 text-center font-semibold text-primary">
               {item.qty}×

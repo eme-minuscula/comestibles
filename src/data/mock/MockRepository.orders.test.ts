@@ -61,4 +61,15 @@ describe('MockRepository order edits', () => {
     })();
     expect(available).toBe(false);
   });
+
+  it('serves a line directly (waiter serving a drink)', async () => {
+    const repo = new MockRepository();
+    const created = await repo.createOrder('t1', [
+      { menuItemId: 'm13', name: 'Cervesa', qty: 1 },
+    ]);
+    await repo.serveOrderItem(created.id, created.items[0]!.id);
+    const order = latestOrders(repo).find((o) => o.id === created.id);
+    expect(order?.items[0]?.status).toBe('served');
+    expect(order?.status).toBe('served');
+  });
 });

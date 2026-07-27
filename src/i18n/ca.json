@@ -81,7 +81,7 @@
     "manageStock": "Existències",
     "stockTitle": "Existències (86)",
     "available": "Disponible",
-    "markUnavailable": "Marca 86",
+    "markUnavailable": "Esgotat",
     "markAvailable": "Torna a activar"
   },
   "admin": {
@@ -111,6 +111,8 @@
     "available": "Disponible",
     "seats": "Places",
     "zone": "Zona",
+    "preparedInKitchen": "El prepara la cuina",
+    "preparedInKitchenHint": "Desactiva-ho per a begudes que serveix el cambrer",
     "role": "Rol",
     "pin": "PIN (4 xifres)",
     "pinKeep": "Deixa-ho en blanc per mantenir el PIN actual",

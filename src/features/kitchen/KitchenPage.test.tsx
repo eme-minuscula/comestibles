@@ -94,6 +94,24 @@ describe('KitchenPage', () => {
     expect(screen.queryByText('Taula 1')).not.toBeInTheDocument();
   });
 
+  it('keeps drinks off the board and hides drink-only orders', async () => {
+    // A drink-only order (Cervesa is in "Begudes", not kitchen-prepared).
+    await repo.createOrder('t1', [
+      { menuItemId: 'm13', name: 'Cervesa', qty: 1 },
+    ]);
+    renderKitchen(repo);
+    expect(await screen.findByText('Cap comanda pendent')).toBeVisible();
+
+    // A mixed order shows only its food line, never the drink.
+    await repo.createOrder('t2', [
+      { menuItemId: 'm1', name: 'Pa amb tomàquet', qty: 1 },
+      { menuItemId: 'm13', name: 'Cervesa', qty: 1 },
+    ]);
+    expect(await screen.findByText('Taula 2')).toBeVisible();
+    expect(screen.getByText('Pa amb tomàquet')).toBeVisible();
+    expect(screen.queryByText('Cervesa')).not.toBeInTheDocument();
+  });
+
   it('"Fet" (bump) clears an order off the board regardless of line progress', async () => {
     const user = userEvent.setup();
     await repo.createOrder('t2', [
