@@ -8,7 +8,11 @@ import type {
   Table,
   TableStatus,
 } from '../types';
-import { deriveOrderStatus, NEXT_ITEM_STATUS } from '../orderStatus';
+import {
+  deriveOrderStatus,
+  isKitchenLine,
+  NEXT_ITEM_STATUS,
+} from '../orderStatus';
 import { seedMenu, seedOrders, seedTables } from './seed';
 
 let idCounter = 0;
@@ -29,6 +33,7 @@ const toOrderItems = (items: NewOrderItem[]): OrderItem[] =>
     name: it.name,
     qty: it.qty,
     ...(it.notes ? { notes: it.notes } : {}),
+    ...(it.preparedInKitchen === false ? { preparedInKitchen: false } : {}),
     status: 'new' as const,
   }));
 
@@ -111,19 +116,20 @@ export class MockRepository implements DataRepository {
   }
 
   async bumpOrder(orderId: string): Promise<void> {
-    this.orders = this.orders.map((order) =>
-      order.id === orderId
-        ? {
-            ...order,
-            items: order.items.map((i) => ({
-              ...i,
-              status: 'served' as const,
-            })),
-            status: 'served',
-            updatedAt: Date.now(),
-          }
-        : order,
-    );
+    // Bump only marks the kitchen's own lines served; drinks stay pending for
+    // the waiter to serve (so they aren't billed before they're delivered).
+    this.orders = this.orders.map((order) => {
+      if (order.id !== orderId) return order;
+      const items = order.items.map((i) =>
+        isKitchenLine(i) ? { ...i, status: 'served' as const } : i,
+      );
+      return {
+        ...order,
+        items,
+        status: deriveOrderStatus(items),
+        updatedAt: Date.now(),
+      };
+    });
     this.emitOrders();
   }
 

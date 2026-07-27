@@ -12,7 +12,11 @@ import {
 
 import { db, ensureAnonymousAuth } from '@/firebase/app';
 
-import { deriveOrderStatus, NEXT_ITEM_STATUS } from '../orderStatus';
+import {
+  deriveOrderStatus,
+  isKitchenLine,
+  NEXT_ITEM_STATUS,
+} from '../orderStatus';
 import type { DataRepository, NewOrderItem, Unsubscribe } from '../repository';
 import type {
   Menu,
@@ -135,11 +139,15 @@ export class FirestoreRepository implements DataRepository {
       const snap = await tx.get(orderRef);
       if (!snap.exists()) return;
       const order = orderFromDoc(snap.id, (snap.data() ?? {}) as DocData);
-      const items = order.items.map((i) => ({
-        ...i,
-        status: 'served' as const,
-      }));
-      tx.update(orderRef, { items, status: 'served', updatedAt: Date.now() });
+      // Bump serves only the kitchen's lines; drinks stay for the waiter.
+      const items = order.items.map((i) =>
+        isKitchenLine(i) ? { ...i, status: 'served' as const } : i,
+      );
+      tx.update(orderRef, {
+        items,
+        status: deriveOrderStatus(items),
+        updatedAt: Date.now(),
+      });
     });
   }
 

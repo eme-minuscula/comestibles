@@ -60,6 +60,12 @@ export interface OrderItem {
   qty: number;
   notes?: string;
   status: OrderItemStatus;
+  /**
+   * Snapshot of the item's category `preparedInKitchen` at order time. Absent
+   * means kitchen-prepared (the default, and for legacy items). Lets order/bump
+   * logic reason about drinks without re-reading the menu.
+   */
+  preparedInKitchen?: boolean;
 }
 
 // Lifecycle: sent → ready → served (all lines served; leaves the kitchen board

@@ -68,6 +68,7 @@ export function toOrderItems(newItems: NewOrderItem[]): OrderItem[] {
     name: it.name,
     qty: it.qty,
     ...(it.notes ? { notes: it.notes } : {}),
+    ...(it.preparedInKitchen === false ? { preparedInKitchen: false } : {}),
     status: 'new' as const,
   }));
 }

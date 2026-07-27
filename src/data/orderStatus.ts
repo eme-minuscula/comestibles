@@ -8,6 +8,13 @@ export const NEXT_ITEM_STATUS: Record<OrderItemStatus, OrderItemStatus> = {
   served: 'served',
 };
 
+/** A line is kitchen-prepared unless explicitly flagged otherwise (drinks). */
+export function isKitchenLine(
+  item: Pick<OrderItem, 'preparedInKitchen'>,
+): boolean {
+  return item.preparedInKitchen !== false;
+}
+
 /** Derive an order's overall status from its line items. */
 export function deriveOrderStatus(items: OrderItem[]): OrderStatus {
   if (items.length === 0) return 'sent';
@@ -17,8 +24,12 @@ export function deriveOrderStatus(items: OrderItem[]): OrderStatus {
   if (items.every((i) => i.status === 'served')) {
     return 'served';
   }
-  if (items.every((i) => i.status === 'ready' || i.status === 'served')) {
-    return 'ready';
-  }
-  return 'sent';
+  // "Ready" means the kitchen has finished its part; drinks (served directly by
+  // the waiter) never gate readiness, so a food-ready order still signals the
+  // waiter even when its drinks are still pending.
+  const kitchenLines = items.filter(isKitchenLine);
+  const kitchenDone = kitchenLines.every(
+    (i) => i.status === 'ready' || i.status === 'served',
+  );
+  return kitchenDone ? 'ready' : 'sent';
 }

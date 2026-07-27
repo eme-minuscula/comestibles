@@ -27,8 +27,9 @@ test('waiter serves dishes, generates the bill, and frees the table', async ({
   await expect(dialog.getByText('Canelons de rostit')).toBeVisible();
   await expect(dialog.getByText('Total')).toBeVisible();
 
-  // Free the table from the bill dialog.
+  // Free the table from the bill dialog (two-tap confirm).
   await dialog.getByRole('button', { name: 'Allibera la taula' }).click();
+  await dialog.getByRole('button', { name: 'Confirma' }).click();
   await expect(
     page.getByRole('heading', { name: 'Sala', level: 1 }),
   ).toBeVisible();

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
@@ -15,15 +16,24 @@ export function BillSheet({
   onClose,
   lines,
   total,
+  pendingCount,
   onFreeTable,
 }: {
   open: boolean;
   onClose: () => void;
   lines: BillLine[];
   total: number;
+  /** Not-yet-served lines still on the table (freeing discards them). */
+  pendingCount: number;
   onFreeTable: () => void;
 }) {
   const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+
+  // Reset the confirm step whenever the sheet is closed.
+  useEffect(() => {
+    if (!open) setConfirming(false);
+  }, [open]);
 
   return (
     <Sheet
@@ -31,9 +41,31 @@ export function BillSheet({
       onClose={onClose}
       title={t('waiter.order.billTitle')}
       footer={
-        <Button variant="danger" fullWidth onClick={onFreeTable}>
-          {t('waiter.order.freeTable')}
-        </Button>
+        <div className="space-y-2">
+          {pendingCount > 0 && (
+            <p className="text-sm font-medium text-warn">
+              {t('waiter.order.freePendingWarning')}
+            </p>
+          )}
+          {confirming ? (
+            <>
+              <p className="text-center text-sm text-muted">
+                {t('waiter.order.confirmFree')}
+              </p>
+              <Button variant="danger" fullWidth onClick={onFreeTable}>
+                {t('common.confirm')}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="danger"
+              fullWidth
+              onClick={() => setConfirming(true)}
+            >
+              {t('waiter.order.freeTable')}
+            </Button>
+          )}
+        </div>
       }
     >
       {lines.length === 0 ? (

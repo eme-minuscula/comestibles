@@ -62,6 +62,30 @@ describe('deriveOrderStatus', () => {
     expect(deriveOrderStatus([item({ status: 'served' })])).toBe('served');
   });
 
+  it('is "ready" once kitchen lines are ready, even if a drink is still pending', () => {
+    expect(
+      deriveOrderStatus([
+        item({ status: 'ready' }), // food (kitchen)
+        item({ status: 'new', preparedInKitchen: false }), // drink pending
+      ]),
+    ).toBe('ready');
+  });
+
+  it('stays "sent" while a kitchen line is unprepared, regardless of drinks', () => {
+    expect(
+      deriveOrderStatus([
+        item({ status: 'new' }), // food not ready
+        item({ status: 'ready', preparedInKitchen: false }), // drink
+      ]),
+    ).toBe('sent');
+  });
+
+  it('treats an all-drinks order as serveable ("ready")', () => {
+    expect(
+      deriveOrderStatus([item({ status: 'new', preparedInKitchen: false })]),
+    ).toBe('ready');
+  });
+
   // An order with no lines must never read as ready-to-serve. Not reachable
   // from the UI today, but guards a future "remove line" feature.
   it('treats an order with no items as "sent", never "ready"', () => {

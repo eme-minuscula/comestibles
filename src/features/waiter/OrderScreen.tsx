@@ -50,22 +50,22 @@ export function OrderScreen() {
   const bill = useMemo(() => billSummary(session, priceOf), [session, priceOf]);
   const addTarget = useMemo(() => addTargetOrder(session), [session]);
 
-  // A dish is serveable by the waiter once the kitchen marks it ready, or
-  // immediately if it's a drink (not prepared by the kitchen).
-  const canServe = useMemo(() => {
+  // Which menu items are drinks (served by the waiter, not the kitchen).
+  const isDrink = useMemo(() => {
     const catPrepared = new Map(
       menu.categories.map((c) => [c.id, c.preparedInKitchen]),
     );
     const itemCategory = new Map(menu.items.map((i) => [i.id, i.categoryId]));
-    return (menuItemId: string, status: string) => {
-      if (status === 'ready') return true;
+    return (menuItemId: string) => {
       const categoryId = itemCategory.get(menuItemId);
-      const prepared = categoryId
-        ? (catPrepared.get(categoryId) ?? true)
-        : true;
-      return !prepared;
+      return categoryId ? catPrepared.get(categoryId) === false : false;
     };
   }, [menu]);
+
+  // A dish is serveable by the waiter once the kitchen marks it ready, or
+  // immediately if it's a drink.
+  const canServe = (menuItemId: string, status: string) =>
+    status === 'ready' || isDrink(menuItemId);
 
   const counts = useMemo(
     () => new Map(draft.lines.map((l) => [l.menuItemId, l.qty])),
@@ -85,7 +85,13 @@ export function OrderScreen() {
     if (draft.count === 0 || sending) return;
     setSending(true);
     try {
-      const items = draft.toNewItems();
+      // Snapshot the drink flag onto each line so order/bump logic can tell
+      // drinks apart without re-reading the menu later.
+      const items = draft
+        .toNewItems()
+        .map((it) =>
+          isDrink(it.menuItemId) ? { ...it, preparedInKitchen: false } : it,
+        );
       if (addTarget) {
         await repo.addItemsToOrder(addTarget.id, items);
       } else {
@@ -278,6 +284,7 @@ export function OrderScreen() {
         onClose={() => setBillOpen(false)}
         lines={bill.lines}
         total={bill.total}
+        pendingCount={pending.length}
         onFreeTable={() => void freeTable()}
       />
     </div>

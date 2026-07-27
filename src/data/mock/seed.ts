@@ -181,6 +181,7 @@ export const seedOrders: Order[] = [
         name: 'Copa de vi negre',
         qty: 2,
         status: 'ready',
+        preparedInKitchen: false,
       },
     ],
   },
@@ -198,7 +199,14 @@ export const seedOrders: Order[] = [
         qty: 1,
         status: 'new',
       },
-      { id: 'oi7', menuItemId: 'm13', name: 'Cervesa', qty: 1, status: 'new' },
+      {
+        id: 'oi7',
+        menuItemId: 'm13',
+        name: 'Cervesa',
+        qty: 1,
+        status: 'new',
+        preparedInKitchen: false,
+      },
     ],
   },
 ];

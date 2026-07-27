@@ -12,7 +12,7 @@ export type Unsubscribe = () => void;
 
 /** A single new line to add to an order (before it gets an id/status). */
 export type NewOrderItem = Pick<OrderItem, 'menuItemId' | 'name' | 'qty'> &
-  Partial<Pick<OrderItem, 'notes'>>;
+  Partial<Pick<OrderItem, 'notes' | 'preparedInKitchen'>>;
 
 /**
  * The contract every backend must satisfy. The UI is written against this

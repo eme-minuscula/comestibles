@@ -62,6 +62,24 @@ describe('MockRepository order edits', () => {
     expect(available).toBe(false);
   });
 
+  it('bump serves kitchen lines but leaves drinks for the waiter', async () => {
+    const repo = new MockRepository();
+    const created = await repo.createOrder('t1', [
+      { menuItemId: 'm1', name: 'Pa', qty: 1 },
+      { menuItemId: 'm13', name: 'Cervesa', qty: 1, preparedInKitchen: false },
+    ]);
+    await repo.bumpOrder(created.id);
+    const order = latestOrders(repo).find((o) => o.id === created.id);
+    expect(order?.items.find((i) => i.menuItemId === 'm1')?.status).toBe(
+      'served',
+    );
+    expect(order?.items.find((i) => i.menuItemId === 'm13')?.status).toBe(
+      'new',
+    );
+    // Kitchen done, drink still pending → order is "ready", not "served".
+    expect(order?.status).toBe('ready');
+  });
+
   it('serves a line directly (waiter serving a drink)', async () => {
     const repo = new MockRepository();
     const created = await repo.createOrder('t1', [
