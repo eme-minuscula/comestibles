@@ -21,7 +21,12 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          firebase: [
+            'firebase/app',
+            'firebase/app-check',
+            'firebase/auth',
+            'firebase/firestore',
+          ],
           react: ['react', 'react-dom', 'react-router-dom'],
         },
       },
