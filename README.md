@@ -90,9 +90,42 @@ choose Firestore when configured, or the mock when `VITE_USE_MOCK=true`.
 
 Firestore access requires an (anonymous) signed-in device; the staff PIN is a
 client-side identity selector layered on top (no paid Cloud Functions).
-Security rules live in [`firestore.rules`](./firestore.rules). Recommended free
-hardening before public use: enable **Firebase App Check**. Re-seed reference
+Security rules live in [`firestore.rules`](./firestore.rules). Re-seed reference
 data with `node scripts/seed-firestore.mjs` (needs the rules published first).
+
+### App Check (reCAPTCHA v3)
+
+App Check attests that requests come from the real app rather than a script
+reusing the public Firebase config. It is wired up in
+[`src/firebase/appCheck.ts`](./src/firebase/appCheck.ts) and initialised before
+the Firestore client; it is skipped in mock/test mode, so unit tests and E2E
+never touch the network.
+
+The client is only half of the setup — the rest lives in two consoles and must
+match, or tokens are generated but never verified:
+
+1. **reCAPTCHA console** (<https://www.google.com/recaptcha/admin>) — the key
+   must be type **reCAPTCHA v3** ("score based"), and its **allowed domains**
+   must include `eme-minuscula.github.io`. Do _not_ add `localhost` to the
+   production key; use a debug token instead (see below).
+2. **Firebase console → App Check → Apps → web app** — the provider must be
+   **reCAPTCHA v3**, registered with the **secret key of that same key pair**.
+   A secret from a different key pair fails every exchange silently.
+3. **Firebase console → App Check → APIs** — Cloud Firestore and Authentication
+   start in _monitoring_ mode. Nothing is actually protected until they are
+   switched to **Enforced**, which is safe to do once the metrics show verified
+   requests.
+
+**Verifying it works.** Load the deployed app and check the App Check
+_Request metrics_ for Firestore: verified requests must be climbing. Locally,
+`npm run dev` logs `[firebase] App Check token obtained` (or a warning naming
+the likely cause) in the browser console — set `VITE_APPCHECK_DEBUG_TOKEN` in
+`.env` first (Firebase console → App Check → Apps → Manage debug tokens).
+
+A "the reCAPTCHA key you recently created isn't protecting your site" email from
+Google means the key has received no verified traffic: usually nobody has loaded
+the deployed app yet, the site key and the secret in Firebase belong to
+different key pairs, or the domain is missing from the key.
 
 ## Deployment
 

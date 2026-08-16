@@ -1,5 +1,4 @@
 import { initializeApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import {
   getFirestore,
@@ -8,28 +7,15 @@ import {
   persistentMultipleTabManager,
 } from 'firebase/firestore';
 
+import { initAppCheck } from './appCheck';
 import { firebaseConfig } from './config';
 
 export const firebaseApp = initializeApp(firebaseConfig);
 
 // App Check (reCAPTCHA v3) proves requests come from the real app, not from a
-// script reusing the public config. The site key is public by design. Only runs
-// in a real browser — never in mock/test mode (which never touches Firestore),
-// so unit/E2E stay offline. Must be initialised before any Firestore request.
-const RECAPTCHA_V3_SITE_KEY = '6LfxCWgtAAAAAPg7njEjzs9H8sKzMQ60QnnSHW4u';
-if (
-  typeof document !== 'undefined' &&
-  import.meta.env.VITE_USE_MOCK !== 'true'
-) {
-  try {
-    initializeAppCheck(firebaseApp, {
-      provider: new ReCaptchaV3Provider(RECAPTCHA_V3_SITE_KEY),
-      isTokenAutoRefreshEnabled: true,
-    });
-  } catch (error) {
-    console.error('[firebase] App Check init failed', error);
-  }
-}
+// script reusing the public config. Initialised here, before `db` below, because
+// it must be in place before the first Firestore request.
+export const appCheck = initAppCheck(firebaseApp, import.meta.env);
 
 // Enable the IndexedDB cache in real browsers so the app keeps working on flaky
 // restaurant Wi-Fi (reads served from cache, writes queued and synced on
